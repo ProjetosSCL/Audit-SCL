@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { splitCsvFile } from "@/lib/csv-split";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { UploadCloud, FileSpreadsheet, LoaderCircle, X, ArrowLeft, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -70,9 +71,15 @@ function Importar() {
       // Sequential requests keep each raw file transient and show honest per-file progress.
       for (const file of files) {
         setActive(file.name);
-        const payload=new FormData();payload.append("reference_month",`${month}-01`);payload.append("files",file);
-        try { const res=await ingest({data:payload});setRecent(old => [...res.results,...old]);setErrors(old => [...old,...res.errors]);if (!res.errors.length) succeeded.push(file); }
-        catch { setErrors(old => [...old,{original_filename:file.name,message:"Não foi possível importar. Tente novamente."}]); }
+        // CSV grande (várias franquias) é dividido por franquia no navegador para caber no limite de envio.
+        const parts = await splitCsvFile(file);
+        let allOk = true;
+        for (const part of parts) {
+          const payload=new FormData();payload.append("reference_month",`${month}-01`);payload.append("files",part);
+          try { const res=await ingest({data:payload});setRecent(old => [...res.results,...old]);setErrors(old => [...old,...res.errors]);if (res.errors.length) allOk = false; }
+          catch { allOk = false;setErrors(old => [...old,{original_filename:part.name,message:"Não foi possível importar. Tente novamente."}]); }
+        }
+        if (allOk) succeeded.push(file);
         setDone(n => n+1);
       }
       setFiles(old => old.filter(f => !succeeded.includes(f)));await refresh();
@@ -89,7 +96,7 @@ function Importar() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold">Importar mês</h1><p className="mt-1 text-sm text-muted-foreground">Workinfinity · Stone / Ton</p></div>
+        <div><h1 className="text-2xl font-semibold">Importar mês</h1><p className="mt-1 text-sm text-muted-foreground">Um CSV do Workinfinity com todas as franquias (o app separa por franquia) e um XLSX da Stone por franquia.</p></div>
         <div className="space-y-2"><Label htmlFor="reference-month">Mês de referência</Label><Input id="reference-month" type="month" value={month} disabled={busy || Boolean(associating)} onChange={e => {if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) {setRecent([]);setErrors([]);void navigate({search:{month:e.target.value}});}}} /></div>
       </div>
       <section className="border-t pt-6">

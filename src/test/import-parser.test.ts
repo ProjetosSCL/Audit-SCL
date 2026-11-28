@@ -1,6 +1,7 @@
 import { describe,it,expect } from "vitest";
 import * as XLSX from "xlsx";
-import { parseImport,cleanSerial,realignStone,validationDifference,numberValue } from "@/lib/import-parser.server";
+import { parseImport,parseImportMany,cleanSerial,realignStone,validationDifference,numberValue } from "@/lib/import-parser.server";
+import { splitCsvText } from "@/lib/csv-split";
 import { normalizeName,validateMonth } from "@/lib/import-types";
 
 const latin1 = (s:string) => Uint8Array.from([...s].map(c => c.charCodeAt(0)));
@@ -50,6 +51,36 @@ describe("Importação mensal",() => {
   });
   it("recusa XLSX sem aba Bonificação",() => {expect(() => parseImport(workbook(40,false),"stone.xlsx")).toThrow("Bonificação");});
   it("normaliza nomes conforme a equivalência em maiúsculas e espaços simples",() => {expect(normalizeName(" pb  - patos franquia ")).toBe("PB - PATOS FRANQUIA");});
+  it("separa um CSV do Workinfinity com várias franquias em um import por franquia",() => {
+    const parts=parseImportMany(latin1("Chamado;Prestador;Técnico\n1;PB - PATOS FRANQUIA;Ana\n2;RN - MACAU FRANQUIA;João\n3;PB - PATOS  FRANQUIA;Rui"),"work.csv");
+    expect(parts).toHaveLength(2);
+    expect(parts.map(p => [p.detected_raw_name,p.row_count])).toEqual([["PB - PATOS FRANQUIA",2],["RN - MACAU FRANQUIA",1]]);
+    expect(parts[1]?.workinfinity[0]).toMatchObject({chamado:"2",tecnico:"João"});
+  });
+  it("mantém linhas sem Prestador em um grupo sem nome para associação manual",() => {
+    const parts=parseImportMany(latin1("Chamado;Prestador\n1;PB - PATOS\n2;"),"work.csv");
+    expect(parts.map(p => p.detected_raw_name)).toEqual(["PB - PATOS",null]);
+  });
+  it("aceita CSV reenviado em UTF-8 e continua aceitando Windows-1252",() => {
+    const utf8=new TextEncoder().encode("Chamado;Prestador;Técnico;Cidade\n1;PB - PATOS;João;São José");
+    expect(parseImport(utf8,"work.csv").workinfinity[0]).toMatchObject({tecnico:"João",cidade:"São José"});
+  });
+  it("divide o CSV no navegador sem separar uma franquia e preservando o cabeçalho",() => {
+    const linhas=["Chamado;Prestador;Técnico"];
+    for(let i=0;i<30;i++)linhas.push(`${i};FRANQUIA ${i%3};Técnico ${i}`);
+    const partes=splitCsvText(linhas.join("\r\n"),400);
+    expect(partes.length).toBeGreaterThan(1);
+    const vistos=new Map<string,number>();
+    partes.forEach((t,n) => {
+      expect(t.startsWith("Chamado;Prestador;Técnico")).toBe(true);
+      for(const l of t.split("\r\n").slice(1)){const f=l.split(";")[1] as string;if(vistos.has(f))expect(vistos.get(f)).toBe(n);vistos.set(f,n);}
+    });
+    expect(partes.join("\n").split("\n").filter(l => /^\d+;/.test(l)).length).toBe(30);
+  });
+  it("não divide CSV com uma só franquia nem sem coluna Prestador",() => {
+    expect(splitCsvText("Chamado;Prestador\n1;A\n2;A",10)).toHaveLength(1);
+    expect(splitCsvText("Chamado;Outro\n1;A\n2;B",10)).toHaveLength(1);
+  });
   it("recusa um CSV com mais de uma franquia",() => {expect(() => parseImport(latin1("Chamado;Prestador\n1;PATOS\n2;MACAU"),"work.csv")).toThrow("mais de uma franquia");});
   it("valida mês de referência no primeiro dia",() => {expect(validateMonth("2026-10-01")).toBe("2026-10-01");expect(() => validateMonth("2026-13-01")).toThrow();expect(() => validateMonth("2026-10-02")).toThrow();});
   it("lê moeda brasileira sem interpretar texto como número",() => {expect(numberValue("R$ 1.234,56")).toBe(1234.56);expect(numberValue("Não pago")).toBeNull();});

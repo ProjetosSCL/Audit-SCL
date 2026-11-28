@@ -84,17 +84,52 @@ export function realignStone(row: Row) {
 }
 const round = (n: number) => Math.round((n + Number.EPSILON)*100)/100;
 export function validationDifference(paid: number, stone: number, ton: number, bobina: number) { return round(paid-stone-ton-bobina); }
+/** UTF-8 (arquivos reenviados pelo navegador) com retorno para Windows-1252 (exportação do Workinfinity). */
+export function decodeCsv(bytes: Uint8Array): string {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder("windows-1252").decode(bytes); }
+}
+function workinfinityRows(bytes: Uint8Array): Row[] {
+  const csv = Papa.parse<Cell[]>(decodeCsv(bytes), { delimiter:";", skipEmptyLines:"greedy" });
+  if (csv.errors.length) throw new Error("CSV inválido: confira as aspas e o separador ponto e vírgula.");
+  return rowsFromGrid(csv.data,["Chamado"]);
+}
+function toWorkinfinity(rows: Row[]): ParsedImport["workinfinity"] {
+  return rows.filter(r => text(get(r,"chamado"))).map(r => {
+    const chamado = String(get(r,"chamado"));
+    return { chamado, chamado_key:chamado.replace(/\s/g,""), status:text(get(r,"status")), contratante:text(get(r,"contratante")), grupo_servico:text(get(r,"grupo_servico","grupo de serviço")), prestador:text(get(r,"prestador")), tecnico:text(get(r,"tecnico")), cidade:text(get(r,"cidade")), numero_visitas:numeric(r,"numero_visitas","número de visitas","visitas"), abono:text(get(r,"abono")), descricao_motivo:null, data_atendimento:dateValue(get(r,"data_atendimento","data de atendimento")), serial_instalado:cleanSerial(get(r,"serial_instalado")), serial_retirado:cleanSerial(get(r,"serial_retirado")) };
+  });
+}
+const PRESTADOR_KEYS = ["prestador","franquia","nome franquia","nome do prestador"] as const;
+/**
+ * Um CSV do Workinfinity pode trazer várias franquias: separa as linhas pelo nome do Prestador e devolve
+ * um import por franquia. Arquivos XLSX seguem como um único import (a apuração da Stone é uma por franquia).
+ */
+export function parseImportMany(bytes: Uint8Array, filename: string): ParsedImport[] {
+  if (!/\.csv$/i.test(filename)) return [parseImport(bytes, filename)];
+  const rows = workinfinityRows(bytes);
+  const groups = new Map<string, { raw: string | null; rows: Row[] }>();
+  for (const r of rows) {
+    const raw = text(get(r, ...PRESTADOR_KEYS));
+    const key = raw ? normalizeName(raw) : "";
+    const g = groups.get(key);
+    if (g) g.rows.push(r); else groups.set(key, { raw, rows: [r] });
+  }
+  const parts: ParsedImport[] = [];
+  for (const g of groups.values()) {
+    const workinfinity = toWorkinfinity(g.rows);
+    if (!workinfinity.length) continue;
+    parts.push({ version:1, file_kind:"workinfinity_csv", detected_raw_name:g.raw, row_count:workinfinity.length, realigned_rows_count:0, workinfinity, stone:[], triagem:[], bonificacao:[], totals:{} });
+  }
+  if (!parts.length) throw new Error("O arquivo não contém registros operacionais.");
+  return parts;
+}
 export function parseImport(bytes: Uint8Array, filename: string): ParsedImport {
   const out: ParsedImport = { version:1,file_kind:"workinfinity_csv",detected_raw_name:null,row_count:0,realigned_rows_count:0,workinfinity:[],stone:[],triagem:[],bonificacao:[],totals:{} };
   if (/\.csv$/i.test(filename)) {
-    const csv = Papa.parse<Cell[]>(new TextDecoder("windows-1252").decode(bytes), { delimiter:";", skipEmptyLines:"greedy" });
-    if (csv.errors.length) throw new Error("CSV inválido: confira as aspas e o separador ponto e vírgula.");
-    const rows = rowsFromGrid(csv.data,["Chamado"]);
+    const rows = workinfinityRows(bytes);
     out.detected_raw_name = detectName(rows);
-    out.workinfinity = rows.filter(r => text(get(r,"chamado"))).map(r => {
-      const chamado = String(get(r,"chamado"));
-      return { chamado, chamado_key:chamado.replace(/\s/g,""), status:text(get(r,"status")), contratante:text(get(r,"contratante")), grupo_servico:text(get(r,"grupo_servico","grupo de serviço")), prestador:text(get(r,"prestador")), tecnico:text(get(r,"tecnico")), cidade:text(get(r,"cidade")), numero_visitas:numeric(r,"numero_visitas","número de visitas","visitas"), abono:text(get(r,"abono")), descricao_motivo:null, data_atendimento:dateValue(get(r,"data_atendimento","data de atendimento")), serial_instalado:cleanSerial(get(r,"serial_instalado")), serial_retirado:cleanSerial(get(r,"serial_retirado")) };
-    });
+    out.workinfinity = toWorkinfinity(rows);
     // Free-form descriptions are excluded too: they may contain customer PII.
     out.row_count = out.workinfinity.length;
   } else if (/\.xlsx$/i.test(filename) && bytes[0] === 0x50 && bytes[1] === 0x4b) {

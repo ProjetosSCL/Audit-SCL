@@ -28,23 +28,29 @@ export const ingestMonthFiles = createServerFn({method:"POST"}).middleware([requ
     if (!files.length || files.some(f => typeof f === "string")) throw new Error("Selecione os arquivos.");
     return input;
   }).handler(async ({data,context}) => {
-    const { parseImport } = await import("./import-parser.server");
+    const { parseImportMany } = await import("./import-parser.server");
     const { storeImport } = await import("./import-storage.server");
     const results:ImportResult[] = [];
     const errors:{original_filename:string;message:string}[] = [];
     const month = validateMonth(String(data.get("reference_month")));
     for (const entry of data.getAll("files")) {
       if (typeof entry === "string") continue;
-      try {
-        const parsed = parseImport(new Uint8Array(await entry.arrayBuffer()),entry.name);
-        let franchiseId:string|null = null;
-        if (parsed.detected_raw_name) {
-          const { data:alias,error } = await context.supabase.from("franchise_name_aliases").select("franchise_id").eq("raw_name_normalized",normalizeName(parsed.detected_raw_name)).maybeSingle();
-          if (error) throw new Error("Não foi possível consultar a equivalência de franquias.");
-          franchiseId = alias?.franchise_id ?? null;
-        }
-        results.push(await storeImport(parsed,entry.name,month,context.userId,franchiseId));
-      } catch (error) { errors.push({original_filename:entry.name,message:error instanceof Error ? error.message : "Não foi possível importar este arquivo."}); }
+      let parts: Awaited<ReturnType<typeof parseImportMany>>;
+      try { parts = parseImportMany(new Uint8Array(await entry.arrayBuffer()),entry.name); }
+      catch (error) { errors.push({original_filename:entry.name,message:error instanceof Error ? error.message : "Não foi possível importar este arquivo."}); continue; }
+      // Um CSV do Workinfinity com várias franquias gera uma importação por franquia.
+      for (const parsed of parts) {
+        const label = parts.length > 1 ? `${entry.name} · ${parsed.detected_raw_name ?? "sem nome de franquia"}` : entry.name;
+        try {
+          let franchiseId:string|null = null;
+          if (parsed.detected_raw_name) {
+            const { data:alias,error } = await context.supabase.from("franchise_name_aliases").select("franchise_id").eq("raw_name_normalized",normalizeName(parsed.detected_raw_name)).maybeSingle();
+            if (error) throw new Error("Não foi possível consultar a equivalência de franquias.");
+            franchiseId = alias?.franchise_id ?? null;
+          }
+          results.push(await storeImport(parsed,entry.name,month,context.userId,franchiseId));
+        } catch (error) { errors.push({original_filename:label,message:error instanceof Error ? error.message : "Não foi possível importar este arquivo."}); }
+      }
     }
     // Processa a auditoria quando o período já tem as duas fontes. Falha aqui não desfaz a importação.
     const periodIds = [...new Set(results.map(r => r.audit_period_id).filter((id): id is string => Boolean(id)))];
