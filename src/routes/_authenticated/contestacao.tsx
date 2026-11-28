@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import * as XLSX from "xlsx";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,7 +36,8 @@ function Contestacao() {
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [query.data]);
 
-  const exportXlsx = (name: string, items: NonNullable<typeof query.data>["items"]) => {
+  const exportXlsx = async (name: string, items: NonNullable<typeof query.data>["items"]) => {
+    const XLSX = await import("xlsx"); // carregado só ao exportar: deixa o app mais leve
     const rows = items.map((i) => ({ OS: i.os ?? "", Serviço: i.grupo_servico ?? "", Técnico: i.tecnico ?? "", "Data do atendimento": fmtDay(i.data_atendimento),
       "Valor base": i.valor_base_os ?? 0, "Valor pago": i.valor_pago ?? 0, "Valor estimado a recuperar": i.diferenca ?? 0, Prioridade: SEVERITY[i.severity]?.label ?? i.severity, Motivo: i.title, Detalhe: i.detail ?? "", Observação: i.observation ?? "" }));
     const book = XLSX.utils.book_new();

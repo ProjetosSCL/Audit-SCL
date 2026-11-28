@@ -277,3 +277,22 @@ export function runAudit(input: AuditInput): AuditResult {
 /** Valor em risco: soma de `diferenca` dos achados abertos (pendente/contestar). */
 export const valueAtRisk = (rows: { diferenca: number | null; review_status: string }[]) =>
   r2(rows.filter((r) => r.review_status === "pendente" || r.review_status === "contestar").reduce((a, r) => a + z(r.diferenca), 0));
+
+/** Tabela de preços inferida: moda do valor base por produto + serviço + raio (mínimo de amostras). */
+export function inferPriceTable(
+  rows: { produto: string | null; grupo_servico: string | null; raio: string | null; valor_base_os: number | null }[],
+  minSample = 3,
+): PriceEntry[] {
+  const m = new Map<string, { produto: string; grupo_servico: string; raio: string; v: number[] }>();
+  for (const r of rows) {
+    if (!r.produto || !r.grupo_servico || !r.raio || !(z(r.valor_base_os) > 0)) continue;
+    const k = [norm(r.produto), norm(r.grupo_servico), norm(r.raio)].join("|");
+    const o = m.get(k) ?? { produto: r.produto, grupo_servico: r.grupo_servico, raio: r.raio, v: [] };
+    o.v.push(r2(z(r.valor_base_os)));
+    m.set(k, o);
+  }
+  return [...m.values()].filter((o) => o.v.length >= minSample).flatMap((o) => {
+    const mode = rawMode(o.v);
+    return mode == null ? [] : [{ produto: o.produto, grupo_servico: o.grupo_servico, raio: o.raio, expected_valor_base: mode }];
+  });
+}
