@@ -65,19 +65,24 @@ describe("Motor de auditoria", () => {
     const late = stone({ stonecode: "SCY", data_abertura: "2026-09-12T00:00:00-03:00", data_atendimento: "2026-09-20T00:00:00-03:00", valor_pago: 0, status_pagamento: "Auditoria: Baixa tardia após visita anterior" });
     expect(run([prev, late]).findings.find((x) => x.os === late.os)!.severity).toBe("high");
   });
-  it("R4: baixa tardia – mesmo dia sem horário pede conferência (medium); com horário decide", () => {
+  it("R4: baixa tardia – a regra da Stone compara DATAS: aberta no mesmo dia da visita anterior é consistente (low), em qualquer horário", () => {
     const mk = (abertura: string) => {
       const prev = stone({ stonecode: "SCZ", data_atendimento: "2026-09-10T10:00:00-03:00" });
       const late = stone({ stonecode: "SCZ", data_abertura: abertura, data_atendimento: "2026-09-20T00:00:00-03:00", valor_pago: 0, status_pagamento: "Auditoria: Baixa tardia após visita anterior" });
       return run([prev, late]).findings.find((x) => x.os === late.os)!;
     };
-    expect(mk("2026-09-10T00:00:00-03:00").severity).toBe("medium");
-    expect(mk("2026-09-10T14:00:00-03:00").severity).toBe("high");
-    expect(mk("2026-09-10T08:00:00-03:00").severity).toBe("low");
+    expect(mk("2026-09-10T00:00:00-03:00").severity).toBe("low");
+    expect(mk("2026-09-10T14:00:00-03:00").severity).toBe("low");
+    expect(mk("2026-09-11T08:00:00-03:00").severity).toBe("high");
   });
-  it("R4: baixa tardia sem visita anterior ao mesmo cliente é alta gravidade", () => {
+  it("R4: baixa tardia sem visita anterior na apuração pede conferência do mês anterior (medium)", () => {
     const late = stone({ valor_pago: 0, status_pagamento: "Auditoria: Baixa tardia após visita anterior" });
-    expect(run([late]).findings[0]).toMatchObject({ severity: "high" });
+    expect(run([late]).findings[0]).toMatchObject({ severity: "medium" });
+  });
+  it("R4: acareação de bobina no mesmo dia (pago zero) vira achado próprio, não 'sem motivo'", () => {
+    const a = stone({ valor_base_os: 15.34, valor_pago: 0, status_pagamento: "Acareação: 2+ OS Bobina no mesmo dia (Zero)" });
+    const f = run([a]).findings.find((x) => x.os === a.os)!;
+    expect(f).toMatchObject({ rule_key: "payment_difference", severity: "medium", diferenca: 15.34, title: "Acareação: OS de bobina no mesmo dia (pago zero)" });
   });
   it("R5: grupo com duas OS a 100% e 40% mal calculado", () => {
     const a = stone({ stonecode: "G1" }), b = stone({ stonecode: "G1" });

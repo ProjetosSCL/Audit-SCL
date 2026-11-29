@@ -67,6 +67,15 @@ function detectName(rows: Row[]): string | null {
   if (new Set(names.map(normalizeName)).size > 1) throw new Error("O arquivo contém mais de uma franquia. Separe os arquivos por franquia.");
   return names[0] ?? null;
 }
+/** Em_auditoria é um indicador: vem como 0/1 em alguns meses e como VERDADEIRO/FALSO (booleano do Excel) em outros. */
+function flagValue(row: Row) {
+  const raw: unknown = get(row, "em_auditoria");
+  if (typeof raw === "boolean") return raw ? 1 : 0;
+  const t = String(raw ?? "").trim().toLowerCase();
+  if (/^(sim|verdadeiro|true|s)$/.test(t)) return 1;
+  if (/^(nao|não|falso|false|n)$/.test(t)) return 0;
+  return numeric(row, "em_auditoria");
+}
 export function realignStone(row: Row) {
   const paid = get(row,"valor_pago");
   const shifted = normalizeName(String(get(row,"status") ?? "")) === "(TRATAMENTO) SEM RETORNO" && text(paid) !== null && numberValue(paid) === null;
@@ -80,7 +89,7 @@ export function realignStone(row: Row) {
       : {};
     return { multa: 0, em_auditoria: 0, valor_base_os: base, valor_pago: payment, status_pagamento: text(paid), was_realigned: true, ...shiftedColumns };
   }
-  return { multa: numeric(row,"multa"), em_auditoria: numeric(row,"em_auditoria"), valor_base_os: numeric(row,"valor_base_os","valor base"), valor_pago: numeric(row,"valor_pago"), status_pagamento: text(get(row,"status_pagamento")), was_realigned: false };
+  return { multa: numeric(row,"multa"), em_auditoria: flagValue(row), valor_base_os: numeric(row,"valor_base_os","valor base"), valor_pago: numeric(row,"valor_pago"), status_pagamento: text(get(row,"status_pagamento")), was_realigned: false };
 }
 const round = (n: number) => Math.round((n + Number.EPSILON)*100)/100;
 export function validationDifference(paid: number, stone: number, ton: number, bobina: number) { return round(paid-stone-ton-bobina); }

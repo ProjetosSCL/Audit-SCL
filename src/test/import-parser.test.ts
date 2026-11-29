@@ -29,6 +29,13 @@ describe("Importação mensal",() => {
     expect(parsed.stone[0]).toMatchObject({os_key:"123",valor_base_os:100,valor_pago:40,status_pagamento:"Não pago",multa:0,em_auditoria:0,was_realigned:true});
     expect(parsed.realigned_rows_count).toBe(1);
   });
+  it("aceita Em_auditoria como VERDADEIRO/FALSO (booleano do Excel) e como 0/1",() => {
+    const base={status:"BAIXADA",multa:0,valorbaseos:30,valorpago:30};
+    expect(realignStone({...base,emauditoria:true})).toMatchObject({em_auditoria:1,valor_pago:30});
+    expect(realignStone({...base,emauditoria:false})).toMatchObject({em_auditoria:0});
+    expect(realignStone({...base,emauditoria:"Não"})).toMatchObject({em_auditoria:0});
+    expect(realignStone({...base,emauditoria:1})).toMatchObject({em_auditoria:1});
+  });
   it("realinha raio, abono, visitas e dias nas linhas deslocadas",() => {
     const row = realignStone({status:"(Tratamento) Sem Retorno",visitas:0,abono:"R4",raio:2,multa:56.26,valorbaseos:0,emauditoria:56.26,valorpago:"Pago: 100% (OS de maior valor na visita)"});
     expect(row).toMatchObject({valor_base_os:56.26,valor_pago:56.26,raio:"R4",abono:"0",visitas:null,dias_ate_atendimento:2,was_realigned:true});

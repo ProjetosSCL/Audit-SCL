@@ -57,15 +57,10 @@ export const dayOf = (iso: string | null | undefined): string | null => {
   const t = Date.parse(iso);
   return Number.isNaN(t) ? null : new Date(t - SP_OFFSET_MS).toISOString().slice(0, 10);
 };
-const hasTime = (iso: string | null | undefined) => {
-  if (!iso) return false;
-  const t = Date.parse(iso);
-  return !Number.isNaN(t) && (t - SP_OFFSET_MS) % 86400000 !== 0;
-};
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
 const payCat = (s: string | null) => {
   const t = norm(s);
-  return /tardia/.test(t) ? "tardia" : /40\s*%/.test(t) ? "p40" : /100\s*%/.test(t) ? "p100" : "outro";
+  return /tardia/.test(t) ? "tardia" : /acareacao/.test(t) ? "acareacao" : /40\s*%/.test(t) ? "p40" : /100\s*%/.test(t) ? "p100" : "outro";
 };
 const hasAbono = (v: string | null) => v != null && (/^(sim|s|true|x)$/i.test(v.trim()) || Number(v) > 0);
 const isGood = (s: string | null) => /good/i.test(s ?? "");
@@ -75,7 +70,7 @@ const rawMode = (xs: number[]) => {
   for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1);
   return [...m.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0];
 };
-const RADIUS_BANDS: Record<string, [number, number]> = { R1: [0, 19], R2: [19, 51], R3: [51, 100], R4: [100, Infinity] };
+const RADIUS_BANDS: Record<string, [number, number]> = { R1: [0, 20], R2: [20, 50], R3: [50, 100], R4: [100, Infinity] }; // faixas inferidas de Patos (set/26) e Apodi (out/26)
 
 export function runAudit(input: AuditInput): AuditResult {
   const enabled = new Set<RuleKey>(input.enabledRules ?? [
@@ -157,22 +152,23 @@ export function runAudit(input: AuditInput): AuditResult {
     if (cat === "tardia") {
       dec.tardia.n++; dec.tardia.valor += raw;
       const p = prevVisit(s);
-      let sev: Severity = "low", why = "Aberta antes da visita anterior ao mesmo cliente: consistente com a regra da Stone.";
-      if (!p) { sev = "high"; why = "Não há visita anterior ao mesmo cliente na apuração do mês: a retenção não se explica pela regra."; }
+      // A Stone compara a DATA de abertura da OS com a DATA da visita anterior ao mesmo cliente (validado em duas franquias:
+      // todas as OS zeradas com visita anterior foram abertas até o dia dessa visita e nenhuma das pagas foi).
+      let sev: Severity = "low", why = "";
+      if (!p) { sev = "medium"; why = "Não há visita anterior ao mesmo cliente nesta apuração. A visita anterior pode estar no mês anterior: confira a apuração anterior."; }
       else {
         const ab = dayOf(s.data_abertura), pd = dayOf(p.data_atendimento) as string;
         if (!ab) { sev = "medium"; why = "Sem data de abertura para conferir contra a visita anterior."; }
-        else if (ab > pd) { sev = "high"; why = "OS aberta DEPOIS da visita anterior: retenção indevida."; }
-        else if (ab === pd) {
-          if (hasTime(s.data_abertura) && hasTime(p.data_atendimento))
-            if (Date.parse(s.data_abertura as string) > Date.parse(p.data_atendimento as string)) { sev = "high"; why = "Aberta no mesmo dia, mas depois do horário da visita anterior: retenção indevida."; }
-            else why = "Aberta no mesmo dia, antes do horário da visita anterior: consistente com a regra da Stone.";
-          else { sev = "medium"; why = "Aberta no mesmo dia da visita anterior: conferir o horário de abertura."; }
-        }
+        else if (ab > pd) { sev = "high"; why = `OS aberta em ${ab}, depois do dia da visita anterior (${pd}): a regra da Stone não explica a retenção.`; }
+        else why = `OS aberta em ${ab}, até o dia da visita anterior (${pd}): consistente com a regra da Stone.`;
         if (sev === "low" && pago(p) === 0) { sev = "medium"; why += " A visita anterior também não foi paga."; }
-        why += ` Visita anterior: OS ${p.os} em ${dayOf(p.data_atendimento)}.`;
+        why += ` Visita anterior: OS ${p.os}.`;
       }
       add({ rule_key: "payment_difference", severity: sev, ...common(s), diferenca: diff, title: "Baixa tardia após visita anterior (pago zero)", detail: why });
+    } else if (cat === "acareacao") {
+      dec.outros.n++; dec.outros.valor += raw;
+      add({ rule_key: "payment_difference", severity: "medium", ...common(s), diferenca: diff, title: "Acareação: OS de bobina no mesmo dia (pago zero)",
+        detail: `${s.status_pagamento ?? "Acareação"}. Confira a regra no contrato: a Stone zerou a OS de bobina quando há 2 ou mais no mesmo dia.` });
     } else if (z(s.multa) > 0 && cat !== "p40") {
       dec.multa.n++; dec.multa.valor += raw;
       add({ rule_key: "payment_difference", severity: "low", ...common(s), diferenca: diff, title: "Multa aplicada", detail: `Multa de ${brl(z(s.multa))} sobre base de ${brl(base(s))}.` });
