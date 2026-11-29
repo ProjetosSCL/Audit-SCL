@@ -19,12 +19,12 @@ export async function commitImport(meta: Metadata, parsed: ParsedImport, franchi
   }
   return {uploaded_file_id:meta.id,original_filename:meta.original_filename,file_kind:parsed.file_kind,detected_raw_name:parsed.detected_raw_name,franchise_id:franchiseId,audit_period_id:periodId ?? null,row_count:parsed.row_count,realigned_rows_count:parsed.realigned_rows_count,total_validation_diff:parsed.totals["total_validation_diff"] ?? null,needs_manual_association:franchiseId === null};
 }
-export async function storeImport(parsed: ParsedImport, filename: string, month: string, userId: string, franchiseId: string | null) {
+export async function storeImport(parsed: ParsedImport, filename: string, month: string, userId: string, franchiseId: string | null, saveAlias = false) {
   const id = crypto.randomUUID();
   const meta = {id,reference_month:month,storage_path:`${month}/${id}.sanitized.json`,original_filename:filename};
   const { error } = await supabaseAdmin.storage.from("source-files").upload(meta.storage_path,new Blob([JSON.stringify(parsed)],{type:"application/json"}),{contentType:"application/json",upsert:false});
   if (error) throw new Error("Não foi possível salvar o arquivo tratado. Tente novamente.");
-  try { return await commitImport(meta,parsed,franchiseId,userId); }
+  try { return await commitImport(meta,parsed,franchiseId,userId,saveAlias); }
   catch (err) { await supabaseAdmin.storage.from("source-files").remove([meta.storage_path]); throw err; }
 }
 export async function associateStoredFile(fileId: string, franchiseId: string, userId: string) {

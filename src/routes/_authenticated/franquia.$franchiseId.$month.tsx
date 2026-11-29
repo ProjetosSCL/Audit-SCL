@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw, UploadCloud } from "lucide-react";
+import { FranchiseUpload } from "@/components/franchise-upload";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -110,6 +111,7 @@ function FranquiaDetalhe() {
   const [sevFilter, setSevFilter] = useState("actionable");
   const [statusFilter, setStatusFilter] = useState("all");
   const [text, setText] = useState("");
+  const [showUpload, setShowUpload] = useState(false);
   const data = query.data;
   const findings = data?.findings ?? [];
   const filtered = useMemo(() => {
@@ -137,6 +139,9 @@ function FranquiaDetalhe() {
             <RefreshCw className={`mr-2 h-4 w-4 ${processMutation.isPending ? "animate-spin" : ""}`} />Reprocessar
           </Button>
         )}
+        {data?.period && data.ready && (
+          <Button variant="outline" onClick={() => setShowUpload((v) => !v)}><UploadCloud className="mr-2 h-4 w-4" />Enviar arquivos</Button>
+        )}
         <Button asChild variant="outline"><Link to="/" search={{ month }}>Voltar ao Painel</Link></Button>
       </div>
     </div>
@@ -145,10 +150,12 @@ function FranquiaDetalhe() {
   if (query.isLoading) return <div className="mx-auto max-w-7xl space-y-6 p-6">{Header}<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div></div>;
   if (query.isError || !data) return <div className="mx-auto max-w-7xl space-y-6 p-6">{Header}<div className="rounded-md border border-destructive/40 p-4 text-sm text-destructive">Não foi possível carregar a auditoria. <button className="underline" onClick={() => query.refetch()}>Tentar novamente</button></div></div>;
   if (!data.period || !data.ready) {
-    const have = [data.period?.stone_file_id && "apuração da Stone", data.period?.workinfinity_file_id && "relatório do Workinfinity"].filter(Boolean);
-    return <div className="mx-auto max-w-7xl space-y-6 p-6">{Header}<section className="rounded-md border py-16 text-center">
-      <p className="text-sm text-muted-foreground">{have.length ? `Falta importar o outro arquivo. Já importado: ${have.join(" e ")}.` : "Nenhuma apuração disponível para este período."}</p>
-      <Button asChild className="mt-4"><Link to="/importar" search={{ month }}>Importar arquivos</Link></Button></section></div>;
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 p-6">
+        {Header}
+        <FranchiseUpload franchiseId={franchiseId} month={month} hasStone={Boolean(data.period?.stone_file_id)} hasWorkinfinity={Boolean(data.period?.workinfinity_file_id)} />
+      </div>
+    );
   }
 
   const p = data.period, s = data.summary!;
@@ -157,6 +164,7 @@ function FranquiaDetalhe() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
       {Header}
+      {showUpload && <FranchiseUpload franchiseId={franchiseId} month={month} hasStone={Boolean(p.stone_file_id)} hasWorkinfinity={Boolean(p.workinfinity_file_id)} />}
       {needsProcess && (
         <div className="flex items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
           <span>{p.status === "error" ? "O último processamento falhou." : "As duas fontes foram importadas, mas a auditoria ainda não foi processada."}</span>

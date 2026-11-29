@@ -24,6 +24,8 @@ export const ingestMonthFiles = createServerFn({method:"POST"}).middleware([requ
   .inputValidator((input:FormData) => {
     if (!(input instanceof FormData)) throw new Error("Upload inválido.");
     validateMonth(String(input.get("reference_month")));
+    const forcedId = input.get("franchise_id");
+    if (forcedId !== null && !z.string().uuid().safeParse(forcedId).success) throw new Error("Franquia inválida.");
     const files = input.getAll("files");
     if (!files.length || files.some(f => typeof f === "string")) throw new Error("Selecione os arquivos.");
     return input;
@@ -33,11 +35,13 @@ export const ingestMonthFiles = createServerFn({method:"POST"}).middleware([requ
     const results:ImportResult[] = [];
     const errors:{original_filename:string;message:string}[] = [];
     const month = validateMonth(String(data.get("reference_month")));
+    const forced = data.get("franchise_id") ? String(data.get("franchise_id")) : null; // envio feito dentro da tela da franquia
     for (const entry of data.getAll("files")) {
       if (typeof entry === "string") continue;
       let parts: Awaited<ReturnType<typeof parseImportMany>>;
       try { parts = parseImportMany(new Uint8Array(await entry.arrayBuffer()),entry.name); }
       catch (error) { errors.push({original_filename:entry.name,message:error instanceof Error ? error.message : "Não foi possível importar este arquivo."}); continue; }
+      if (forced && parts.length > 1) { errors.push({original_filename:entry.name,message:"Este CSV tem várias franquias. Envie-o em Importar mês, que separa por franquia."}); continue; }
       // Um CSV do Workinfinity com várias franquias gera uma importação por franquia.
       for (const parsed of parts) {
         const label = parts.length > 1 ? `${entry.name} · ${parsed.detected_raw_name ?? "sem nome de franquia"}` : entry.name;
@@ -47,6 +51,12 @@ export const ingestMonthFiles = createServerFn({method:"POST"}).middleware([requ
             const { data:alias,error } = await context.supabase.from("franchise_name_aliases").select("franchise_id").eq("raw_name_normalized",normalizeName(parsed.detected_raw_name)).maybeSingle();
             if (error) throw new Error("Não foi possível consultar a equivalência de franquias.");
             franchiseId = alias?.franchise_id ?? null;
+          }
+          if (forced) {
+            // A franquia foi escolhida pelo usuário: confere se o nome no arquivo não pertence a outra e memoriza a equivalência.
+            if (franchiseId && franchiseId !== forced) throw new Error(`Este arquivo é de outra franquia (nome no arquivo: ${parsed.detected_raw_name ?? "—"}). Envie-o pela franquia correta.`);
+            results.push(await storeImport(parsed,entry.name,month,context.userId,forced,true));
+            continue;
           }
           results.push(await storeImport(parsed,entry.name,month,context.userId,franchiseId));
         } catch (error) { errors.push({original_filename:label,message:error instanceof Error ? error.message : "Não foi possível importar este arquivo."}); }
