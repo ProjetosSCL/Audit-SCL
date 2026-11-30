@@ -20,7 +20,7 @@ export const getDashboard = createServerFn({ method: "GET" })
       supabase
         .from("audit_periods")
         .select(
-          "id, franchise_id, reference_month, status, total_valor_base, total_valor_pago, total_difference, open_findings_count, value_at_risk, total_validation_diff, realigned_rows_count",
+          "id, franchise_id, reference_month, status, stone_file_id, workinfinity_file_id, total_valor_base, total_valor_pago, total_difference, open_findings_count, value_at_risk, total_validation_diff, realigned_rows_count",
         ),
     ]);
 
