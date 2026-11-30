@@ -36,6 +36,10 @@ describe("Importação mensal",() => {
     expect(realignStone({...base,emauditoria:"Não"})).toMatchObject({em_auditoria:0});
     expect(realignStone({...base,emauditoria:1})).toMatchObject({em_auditoria:1});
   });
+  it("guarda só a categoria do motivo do cancelamento, nunca o texto livre",() => {
+    const parts=parseImportMany(latin1("Chamado;Prestador;Descrição Motivo\n1;PB - PATOS;Stockout\n2;PB - PATOS;(Remanejamento) Endereço incorreto\n3;PB - PATOS;Cliente Maria pediu para cancelar\n4;PB - PATOS;"),"work.csv");
+    expect(parts[0]?.workinfinity.map(r => r.descricao_motivo)).toEqual(["STOCKOUT","ENDERECO_INCORRETO","OUTRO",null]);
+  });
   it("realinha raio, abono, visitas e dias nas linhas deslocadas",() => {
     const row = realignStone({status:"(Tratamento) Sem Retorno",visitas:0,abono:"R4",raio:2,multa:56.26,valorbaseos:0,emauditoria:56.26,valorpago:"Pago: 100% (OS de maior valor na visita)"});
     expect(row).toMatchObject({valor_base_os:56.26,valor_pago:56.26,raio:"R4",abono:"0",visitas:null,dias_ate_atendimento:2,was_realigned:true});

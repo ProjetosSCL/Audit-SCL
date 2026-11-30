@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UnrealizedRevenue } from "@/components/unrealized-revenue";
 import { getTrend } from "@/lib/trend.functions";
 import { buildSeries, detectOutliers, lastMonthsList } from "@/lib/audit/trend";
 import { brl } from "@/lib/audit-format";
@@ -52,6 +54,9 @@ function Tendencia() {
         </div>
       </div>
 
+      <Tabs defaultValue="retencao">
+        <TabsList><TabsTrigger value="retencao">Retenção e risco</TabsTrigger><TabsTrigger value="receita">Receita não realizada</TabsTrigger></TabsList>
+        <TabsContent value="retencao" className="space-y-6">
       {query.isLoading && <Skeleton className="h-72" />}
       {query.isError && <p className="text-sm text-destructive">Não foi possível carregar a tendência. <button className="underline" onClick={() => query.refetch()}>Tentar novamente</button></p>}
       {view && view.withData === 0 && <section className="rounded-md border py-16 text-center text-sm text-muted-foreground">Nenhum mês processado ainda. Importe os arquivos de uma franquia para começar.</section>}
@@ -92,6 +97,9 @@ function Tendencia() {
                 {view.range.map((m) => { const r = view.series.get(f.id)?.find((x) => x.month === m); return <TableCell key={m} className="text-right tabular-nums">{r ? `${comma(r.pctRetido)}%` : "—"}</TableCell>; })}</TableRow>))}</TableBody>
           </Table></div></CardContent></Card>
       </>)}
+        </TabsContent>
+        <TabsContent value="receita"><UnrealizedRevenue months={months} only={only} /></TabsContent>
+      </Tabs>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { motivoCategoria } from "./audit/revenue";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import type { Database } from "@/integrations/supabase/types";
@@ -106,7 +107,7 @@ function workinfinityRows(bytes: Uint8Array): Row[] {
 function toWorkinfinity(rows: Row[]): ParsedImport["workinfinity"] {
   return rows.filter(r => text(get(r,"chamado"))).map(r => {
     const chamado = String(get(r,"chamado"));
-    return { chamado, chamado_key:chamado.replace(/\s/g,""), status:text(get(r,"status")), contratante:text(get(r,"contratante")), grupo_servico:text(get(r,"grupo_servico","grupo de serviço")), prestador:text(get(r,"prestador")), tecnico:text(get(r,"tecnico")), cidade:text(get(r,"cidade")), numero_visitas:numeric(r,"numero_visitas","número de visitas","visitas"), abono:text(get(r,"abono")), descricao_motivo:null, data_atendimento:dateValue(get(r,"data_atendimento","data de atendimento")), serial_instalado:cleanSerial(get(r,"serial_instalado")), serial_retirado:cleanSerial(get(r,"serial_retirado")) };
+    return { chamado, chamado_key:chamado.replace(/\s/g,""), status:text(get(r,"status")), contratante:text(get(r,"contratante")), grupo_servico:text(get(r,"grupo_servico","grupo de serviço")), prestador:text(get(r,"prestador")), tecnico:text(get(r,"tecnico")), cidade:text(get(r,"cidade")), numero_visitas:numeric(r,"numero_visitas","número de visitas","visitas"), abono:text(get(r,"abono")), descricao_motivo:motivoCategoria(text(get(r,"descricao_motivo","descrição motivo"))), data_atendimento:dateValue(get(r,"data_atendimento","data de atendimento")), serial_instalado:cleanSerial(get(r,"serial_instalado")), serial_retirado:cleanSerial(get(r,"serial_retirado")) };
   });
 }
 const PRESTADOR_KEYS = ["prestador","franquia","nome franquia","nome do prestador"] as const;
@@ -139,7 +140,7 @@ export function parseImport(bytes: Uint8Array, filename: string): ParsedImport {
     const rows = workinfinityRows(bytes);
     out.detected_raw_name = detectName(rows);
     out.workinfinity = toWorkinfinity(rows);
-    // Free-form descriptions are excluded too: they may contain customer PII.
+    // descricao_motivo guarda só uma categoria fixa (STOCKOUT, ENDERECO_INCORRETO...), nunca o texto livre do campo (pode conter dados de cliente).
     out.row_count = out.workinfinity.length;
   } else if (/\.xlsx$/i.test(filename) && bytes[0] === 0x50 && bytes[1] === 0x4b) {
     out.file_kind = "stone_xlsx";
