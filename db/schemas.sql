@@ -14,6 +14,13 @@ create table franchises (
   code text not null unique,
   display_name text not null,
   is_active boolean not null default true,
+  -- Perfil da franquia (dados de contato; visíveis só para sócios autenticados via RLS)
+  cnpj text check (cnpj is null or cnpj ~ '^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$'),
+  responsible_leader text,
+  phone text,
+  address text,
+  notes text,
+  photo_url text check (photo_url is null or photo_url ~ '^https://'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

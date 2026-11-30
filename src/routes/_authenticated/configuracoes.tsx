@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FranchiseProfilesEditor } from "@/components/franchise-profile";
 import { addAlias, deleteAlias, deletePriceEntry, getConfig, inferPriceTableFn, savePriceEntry, setRuleEnabled } from "@/lib/config.functions";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({
@@ -52,8 +53,10 @@ function Configuracoes() {
       {query.isLoading && <Skeleton className="h-64" />}
       {query.isError && <p className="text-sm text-destructive">Não foi possível carregar as configurações. <button className="underline" onClick={() => query.refetch()}>Tentar novamente</button></p>}
       {data && (
-        <Tabs defaultValue="regras">
-          <TabsList><TabsTrigger value="regras">Regras</TabsTrigger><TabsTrigger value="precos">Tabela de preços</TabsTrigger><TabsTrigger value="nomes">Equivalência de nomes</TabsTrigger></TabsList>
+        <Tabs defaultValue="franquias">
+          <TabsList><TabsTrigger value="franquias">Franquias</TabsTrigger><TabsTrigger value="regras">Regras</TabsTrigger><TabsTrigger value="precos">Tabela de preços</TabsTrigger><TabsTrigger value="nomes">Equivalência de nomes</TabsTrigger></TabsList>
+
+          <TabsContent value="franquias"><FranchiseProfilesEditor /></TabsContent>
 
           <TabsContent value="regras">
             <Card><CardHeader><CardTitle className="text-base">Regras de auditoria</CardTitle></CardHeader><CardContent className="divide-y">

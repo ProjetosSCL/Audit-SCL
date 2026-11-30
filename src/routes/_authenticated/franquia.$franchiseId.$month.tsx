@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, RefreshCw, UploadCloud } from "lucide-react";
 import { FranchiseUpload } from "@/components/franchise-upload";
+import { FranchiseProfileCard } from "@/components/franchise-profile";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -153,6 +154,7 @@ function FranquiaDetalhe() {
     return (
       <div className="mx-auto max-w-7xl space-y-6 p-6">
         {Header}
+        <FranchiseProfileCard franchiseId={franchiseId} />
         <FranchiseUpload franchiseId={franchiseId} month={month} hasStone={Boolean(data.period?.stone_file_id)} hasWorkinfinity={Boolean(data.period?.workinfinity_file_id)} />
       </div>
     );
@@ -164,6 +166,7 @@ function FranquiaDetalhe() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
       {Header}
+      <FranchiseProfileCard franchiseId={franchiseId} />
       {showUpload && <FranchiseUpload franchiseId={franchiseId} month={month} hasStone={Boolean(p.stone_file_id)} hasWorkinfinity={Boolean(p.workinfinity_file_id)} />}
       {needsProcess && (
         <div className="flex items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
