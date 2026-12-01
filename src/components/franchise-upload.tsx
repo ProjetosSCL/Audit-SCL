@@ -51,7 +51,7 @@ export function FranchiseUpload({ franchiseId, month, hasStone, hasWorkinfinity 
   }
 
   const Status = ({ ok, label }: { ok: boolean; label: string }) => (
-    <span className={`inline-flex items-center gap-1.5 text-sm ${ok ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>
+    <span className={`inline-flex items-center gap-1.5 text-sm ${ok ? "text-success" : "text-muted-foreground"}`}>
       {ok ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}{label}: {ok ? "importado" : "pendente"}
     </span>
   );

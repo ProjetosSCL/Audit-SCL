@@ -1,14 +1,8 @@
+import { ScanSearch } from "lucide-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -75,86 +69,57 @@ function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-semibold tracking-tight">
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <aside className="hidden flex-col justify-between bg-sidebar p-12 text-sidebar-foreground lg:flex">
+        <span className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+          <span className="grid h-[26px] w-[26px] place-items-center rounded-[7px] bg-sidebar-primary text-sidebar-primary-foreground"><ScanSearch aria-hidden className="h-4 w-4" /></span>
+          SCL Audit
+        </span>
+        <div className="max-w-md space-y-3">
+          <h2 className="text-3xl font-semibold leading-tight tracking-tight">Cada atendimento conferido contra o que a Stone pagou.</h2>
+          <p className="text-sidebar-foreground/70">Workinfinity e apuração lado a lado, nas 8 franquias, com os valores que ficaram para trás e a lista do que contestar.</p>
+        </div>
+        <p className="text-xs text-sidebar-foreground/60">Acesso restrito aos sócios.</p>
+      </aside>
+      <main className="flex min-h-screen items-center justify-center px-6 py-12">
+        <div className="w-full max-w-sm">
+          <span className="mb-8 flex items-center gap-2.5 text-[15px] font-semibold tracking-tight lg:hidden">
+            <span className="grid h-[26px] w-[26px] place-items-center rounded-[7px] bg-primary text-primary-foreground"><ScanSearch aria-hidden className="h-4 w-4" /></span>
             SCL Audit
-          </CardTitle>
-          <CardDescription>
-            Auditoria da apuração Stone das 8 franquias
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </span>
+          <h1 className="text-2xl font-semibold tracking-tight">{showForgot ? "Recuperar senha" : "Entrar"}</h1>
+          <p className="mb-6 mt-1 text-sm text-muted-foreground">{showForgot ? "Informe seu e-mail para receber o link de redefinição." : "Use o e-mail e a senha cadastrados pelos sócios."}</p>
           {showForgot ? (
             forgotSent ? (
-              <p className="text-sm text-muted-foreground">
-                Se o e-mail estiver cadastrado, você receberá um link para
-                redefinir a senha. Verifique sua caixa de entrada.
-              </p>
+              <p role="status" className="rounded-lg border border-success/25 bg-success-soft px-4 py-3 text-sm text-success">Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha. Verifique sua caixa de entrada.</p>
             ) : (
               <form onSubmit={handleForgot} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="forgot-email">E-mail</Label>
-                  <Input
-                    id="forgot-email"
-                    type="email"
-                    required
-                    value={forgotEmail}
-                    onChange={(e) => setForgotEmail(e.target.value)}
-                    placeholder="seu@email.com"
-                  />
+                  <Input id="forgot-email" type="email" required autoComplete="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} placeholder="seu@email.com" />
                 </div>
-                <Button type="submit" className="w-full">
-                  Enviar link de recuperação
-                </Button>
+                <Button type="submit" className="w-full">Enviar link de recuperação</Button>
               </form>
             )
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">E-mail</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                />
+                <Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Senha</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                <Input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
-              {error ? (
-                <p className="text-sm text-destructive">{error}</p>
-              ) : null}
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Entrando…" : "Entrar"}
-              </Button>
+              {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+              <Button type="submit" className="w-full" disabled={loading}>{loading ? "Entrando…" : "Entrar"}</Button>
             </form>
           )}
-          <button
-            type="button"
-            className="mt-4 w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
-            onClick={() => setShowForgot((v) => !v)}
-          >
-            Esqueci minha senha
+          <button type="button" className="mt-5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" onClick={() => setShowForgot((v) => !v)}>
+            {showForgot ? "Voltar ao login" : "Esqueci minha senha"}
           </button>
-        </CardContent>
-      </Card>
-      <p className="fixed bottom-6 text-center text-xs text-muted-foreground">
-        Acesso restrito aos sócios.
-      </p>
+        </div>
+      </main>
     </div>
   );
 }

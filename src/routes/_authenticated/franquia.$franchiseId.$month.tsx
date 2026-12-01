@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, RefreshCw, UploadCloud } from "lucide-react";
+import { RefreshCw, UploadCloud } from "lucide-react";
 import { FranchiseUpload } from "@/components/franchise-upload";
 import { FranchiseProfileCard } from "@/components/franchise-profile";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getFranchiseAudit, processAuditPeriod, updateFindingReview } from "@/lib/audit.functions";
 import { brl, fmtDay, pct, REVIEW_LABEL, SEVERITY } from "@/lib/audit-format";
+import { monthLabel } from "@/lib/months";
+import { MetricStrip } from "@/components/ds/metric";
+import { MonthPicker } from "@/components/ds/month-picker";
+import { Notice } from "@/components/ds/notice";
+import { PageHeader } from "@/components/ds/page-header";
+import { StatusPill } from "@/components/ds/status-pill";
 
 export const Route = createFileRoute("/_authenticated/franquia/$franchiseId/$month")({
   head: () => ({ meta: [{ title: "Detalhe da franquia — SCL Audit" }, { name: "description", content: "Auditoria completa de uma franquia no mês de referência." }] }),
@@ -27,24 +33,9 @@ type Finding = Audit["findings"][number];
 type ReviewStatus = "pendente" | "contestar" | "aceito";
 const ROW_LIMIT = 300;
 
-function monthLabel(m: string) {
-  const [y, mm] = m.split("-");
-  return new Date(Number(y), Number(mm) - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-}
-
-function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "bad" }) {
-  return (
-    <Card><CardContent className="space-y-1 p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`text-xl font-semibold tracking-tight ${tone === "bad" ? "text-destructive" : ""}`}>{value}</p>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </CardContent></Card>
-  );
-}
-
 function SeverityBadge({ value }: { value: string }) {
   const s = SEVERITY[value] ?? SEVERITY["low"]!;
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>{s.label}</span>;
+  return <StatusPill tone={s.tone}>{s.label}</StatusPill>;
 }
 
 function FindingsTable({ rows, onReview, busy }: { rows: Finding[]; onReview: (v: { id: string; review_status: ReviewStatus; observation?: string | null }) => void; busy: boolean }) {
@@ -98,6 +89,7 @@ function SimpleTable({ head, rows }: { head: string[]; rows: (string | number)[]
 
 function FranquiaDetalhe() {
   const { franchiseId, month } = Route.useParams();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const load = useServerFn(getFranchiseAudit);
   const review = useServerFn(updateFindingReview);
@@ -129,23 +121,24 @@ function FranquiaDetalhe() {
   const sumBy = (sev: string) => open.filter((f) => f.severity === sev).reduce((a, f) => a + (f.diferenca ?? 0), 0);
 
   const Header = (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{data?.franchise.display_name ?? "Detalhe da franquia"}</h1>
-        <p className="text-sm capitalize text-muted-foreground">{monthLabel(month)}</p>
-      </div>
-      <div className="flex gap-2">
-        {data?.period && data.ready && (
-          <Button variant="outline" disabled={processMutation.isPending} onClick={() => processMutation.mutate(data.period!.id)}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${processMutation.isPending ? "animate-spin" : ""}`} />Reprocessar
-          </Button>
-        )}
-        {data?.period && data.ready && (
-          <Button variant="outline" onClick={() => setShowUpload((v) => !v)}><UploadCloud className="mr-2 h-4 w-4" />Enviar arquivos</Button>
-        )}
-        <Button asChild variant="outline"><Link to="/" search={{ month }}>Voltar ao Painel</Link></Button>
-      </div>
-    </div>
+    <PageHeader
+      breadcrumb={<><Link to="/" search={{ month }} className="underline-offset-4 hover:underline">Painel geral</Link><span aria-hidden> / </span><span>{data?.franchise.display_name ?? "Franquia"}</span></>}
+      title={data?.franchise.display_name ?? "Detalhe da franquia"}
+      description={monthLabel(month)}
+      actions={
+        <>
+          <MonthPicker value={month} onChange={(m) => navigate({ to: "/franquia/$franchiseId/$month", params: { franchiseId, month: m } })} />
+          {data?.period && data.ready && (
+            <Button variant="outline" disabled={processMutation.isPending} onClick={() => processMutation.mutate(data.period!.id)}>
+              <RefreshCw aria-hidden className={`mr-2 h-4 w-4 ${processMutation.isPending ? "animate-spin" : ""}`} />Reprocessar
+            </Button>
+          )}
+          {data?.period && data.ready && (
+            <Button variant="outline" onClick={() => setShowUpload((v) => !v)}><UploadCloud aria-hidden className="mr-2 h-4 w-4" />Enviar arquivos</Button>
+          )}
+        </>
+      }
+    />
   );
 
   if (query.isLoading) return <div className="mx-auto max-w-7xl space-y-6 p-6">{Header}<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div></div>;
@@ -169,28 +162,27 @@ function FranquiaDetalhe() {
       <FranchiseProfileCard franchiseId={franchiseId} />
       {showUpload && <FranchiseUpload franchiseId={franchiseId} month={month} hasStone={Boolean(p.stone_file_id)} hasWorkinfinity={Boolean(p.workinfinity_file_id)} />}
       {needsProcess && (
-        <div className="flex items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          <span>{p.status === "error" ? "O último processamento falhou." : "As duas fontes foram importadas, mas a auditoria ainda não foi processada."}</span>
-          <Button size="sm" disabled={processMutation.isPending} onClick={() => processMutation.mutate(p.id)}>Processar agora</Button>
-        </div>
+        <Notice tone="warning" title={p.status === "error" ? "O último processamento falhou." : "A auditoria ainda não foi processada."}
+          action={<Button size="sm" disabled={processMutation.isPending} onClick={() => processMutation.mutate(p.id)}>Processar agora</Button>}>
+          As duas fontes estão importadas. Processe para ver os achados.
+        </Notice>
       )}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Chamados no Workinfinity" value={String(s.counts.workinfinity)} hint={`${s.counts.soWorkinfinity} sem OS na apuração`} />
-        <Kpi label="OS na apuração" value={String(s.counts.stone)} hint={`${s.counts.baixadas} baixadas · ${s.counts.naoBaixadas} não baixadas`} />
-        <Kpi label="Valor base" value={brl(s.reconciliation.base)} />
-        <Kpi label="Valor pago" value={brl(s.reconciliation.pago)} />
-        <Kpi label="Retido" value={brl(s.reconciliation.retido)} hint={`${pct(s.reconciliation.retido, s.reconciliation.base)} do valor base`} />
-        <Kpi label="Valor em risco" value={brl(p.value_at_risk)} hint="Achados pendentes e a contestar" tone="bad" />
-        <Kpi label="Achados abertos" value={String(p.open_findings_count)} hint={`${contest.length} marcados para contestar`} />
-        <Kpi label="A contestar" value={brl(contest.reduce((a, f) => a + (f.diferenca ?? 0), 0))} />
-      </div>
-      <div className={`flex items-start gap-2 rounded-md border p-3 text-sm ${recOk ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100" : "border-red-300 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100"}`}>
-        {recOk ? <CheckCircle2 className="mt-0.5 h-4 w-4" /> : <AlertTriangle className="mt-0.5 h-4 w-4" />}
-        <span>
-          {recOk ? `A soma do valor pago (${brl(s.reconciliation.pago)}) bate com Stone + Ton + Bobina do Consolidado.` : `A soma do valor pago difere do Consolidado em ${brl(s.reconciliation.validationDiff)}.`}
-          {p.realigned_rows_count > 0 && ` ${p.realigned_rows_count} linha(s) da apuração estavam com colunas deslocadas e foram realinhadas.`}
-        </span>
-      </div>
+      <MetricStrip
+        items={[
+          { label: "Chamados no Workinfinity", value: String(s.counts.workinfinity), hint: `${s.counts.soWorkinfinity} sem OS na apuração` },
+          { label: "OS na apuração", value: String(s.counts.stone), hint: `${s.counts.baixadas} baixadas · ${s.counts.naoBaixadas} não baixadas` },
+          { label: "Valor base", value: brl(s.reconciliation.base) },
+          { label: "Valor pago", value: brl(s.reconciliation.pago) },
+          { label: "Retido", value: brl(s.reconciliation.retido), hint: `${pct(s.reconciliation.retido, s.reconciliation.base)} do valor base` },
+          { label: "Valor em risco", value: brl(p.value_at_risk), hint: "Achados pendentes e a contestar", tone: "danger" },
+          { label: "Achados abertos", value: String(p.open_findings_count), hint: `${contest.length} marcados para contestar` },
+          { label: "A contestar", value: brl(contest.reduce((a, f) => a + (f.diferenca ?? 0), 0)) },
+        ]}
+      />
+      <Notice tone={recOk ? "success" : "danger"} title={recOk ? "A soma do valor pago bate com o Consolidado." : "A soma do valor pago difere do Consolidado."}>
+        {recOk ? `${brl(s.reconciliation.pago)} = Stone + Ton + Bobina.` : `Diferença de ${brl(s.reconciliation.validationDiff)}.`}
+        {p.realigned_rows_count > 0 && ` ${p.realigned_rows_count} linha(s) da apuração estavam com colunas deslocadas e foram realinhadas.`}
+      </Notice>
 
       <Tabs defaultValue="achados">
         <TabsList className="flex-wrap">

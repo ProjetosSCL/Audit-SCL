@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/tendencia")({
   component: Tendencia,
 });
 
-const COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "#0ea5e9", "#a855f7", "#f97316"];
+const COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)", "var(--chart-7)", "var(--chart-8)"];
 const monthShort = (m: string) => `${m.slice(5)}/${m.slice(2, 4)}`;
 const comma = (n: number) => n.toFixed(1).replace(".", ",");
 
@@ -60,7 +60,7 @@ function Tendencia() {
       {query.isLoading && <Skeleton className="h-72" />}
       {query.isError && <p className="text-sm text-destructive">Não foi possível carregar a tendência. <button className="underline" onClick={() => query.refetch()}>Tentar novamente</button></p>}
       {view && view.withData === 0 && <section className="rounded-md border py-16 text-center text-sm text-muted-foreground">Nenhum mês processado ainda. Importe os arquivos de uma franquia para começar.</section>}
-      {view && view.withData === 1 && <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">Só há um mês processado. A comparação entre meses aparece a partir do segundo mês; a detecção de variações atípicas exige pelo menos 4 meses.</div>}
+      {view && view.withData === 1 && <div className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning">Só há um mês processado. A comparação entre meses aparece a partir do segundo mês; a detecção de variações atípicas exige pelo menos 4 meses.</div>}
 
       {view && view.withData > 0 && (<>
         <Card><CardHeader><CardTitle className="text-base">% do valor base retido pela Stone</CardTitle></CardHeader><CardContent>
