@@ -47,6 +47,7 @@ O trabalho está dividido em **3 fases** em ordem de dependência: primeiro a fu
 **Checklist:**
 - [ ] Adicionar estados de carregando/vazio/erro em todas as telas (upload, processamento, achados, tendência)
 - [ ] Deixar mensagens claras de avisos de consistência (linhas realinhadas, diferença de validação do total, arquivos não reconhecidos)
+- [ ] Disponibilizar FAQ e glossário autenticados com explicações dos termos e indicadores do sistema
 - [ ] Ajustar responsividade e usabilidade para navegador desktop (tabelas filtráveis, grids de cards, gráficos)
 - [ ] Testar o fluxo completo com um mês real de ~6 mil OS e validar performance do processamento
 - [ ] Publicar o app, confirmar os 4 logins e revisar as RLS (só autenticado acessa)

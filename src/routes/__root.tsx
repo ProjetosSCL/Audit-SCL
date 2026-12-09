@@ -109,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR" className="dark" data-theme="stone" data-mode="noite">
       <head>
         <HeadContent />
       </head>
@@ -124,6 +124,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  useEffect(() => {
+    const mode = window.localStorage.getItem("scl-audit-theme");
+    if (mode === "noite" || mode === "vidro") {
+      document.documentElement.dataset["mode"] = mode;
+      document.documentElement.classList.toggle("dark", mode === "noite");
+    }
+  }, []);
 
   useEffect(() => {
     const {

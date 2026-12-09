@@ -11,12 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { getFranchiseProfile, getFranchiseProfiles, updateFranchiseProfile } from "@/lib/franchise-profile.functions";
 import type { FranchiseProfile } from "@/lib/franchise-profile";
-
-function Photo({ url, name }: { url: string | null; name: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!url || failed) return <div aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-lg font-semibold text-muted-foreground">{name.split(" - ").pop()?.slice(0, 2)}</div>;
-  return <img src={url} alt={`Foto de ${name}`} referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover" />;
-}
+import { FranchisePhoto } from "@/components/franchise-photo";
 
 /** Resumo do perfil na tela de detalhe da franquia. */
 export function FranchiseProfileCard({ franchiseId }: { franchiseId: string }) {
@@ -28,7 +23,7 @@ export function FranchiseProfileCard({ franchiseId }: { franchiseId: string }) {
   const empty = !p.cnpj && !p.responsible_leader && !p.phone && !p.address;
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-md border p-4">
-      <Photo url={p.photo_url} name={p.display_name} />
+      <FranchisePhoto url={p.photo_url} name={p.display_name} />
       {empty ? <p className="text-sm text-muted-foreground">Perfil sem dados. Preencha em Configurações &gt; Franquias.</p> : (
         <dl className="grid flex-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {p.responsible_leader && <div className="flex items-center gap-2"><UserRound className="h-4 w-4 text-muted-foreground" /><dt className="sr-only">Responsável</dt><dd>{p.responsible_leader}</dd></div>}
@@ -56,7 +51,7 @@ function ProfileForm({ p, onSaved }: { p: FranchiseProfile; onSaved: () => void 
   );
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center gap-3 space-y-0"><Photo url={f.photo_url || null} name={p.display_name} /><CardTitle className="text-base">{p.display_name}</CardTitle></CardHeader>
+      <CardHeader className="flex flex-row items-center gap-3 space-y-0"><FranchisePhoto url={f.photo_url || null} name={p.display_name} /><CardTitle className="text-base">{p.display_name}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           {field("responsible_leader", "Responsável")}{field("phone", "Telefone", { placeholder: "84 9XXXX-XXXX" })}

@@ -1,4 +1,4 @@
-import { ScanSearch } from "lucide-react";
+import { ArrowRight, LockKeyhole, Moon, ScanSearch, ShieldCheck, Sun } from "lucide-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,18 +26,58 @@ export const Route = createFileRoute("/login")({
   component: Login,
 });
 
+function LedgerArtwork() {
+  return (
+    <svg
+      className="login-ledger-art"
+      viewBox="0 0 620 242"
+      fill="none"
+      role="presentation"
+      aria-hidden="true"
+    >
+      <path d="M.5 33.5h619M.5 89.5h619M.5 145.5h619M.5 201.5h619" stroke="currentColor" strokeOpacity=".13" />
+      <path d="M47 1v240M133 1v240M219 1v240M305 1v240M391 1v240M477 1v240M563 1v240" stroke="currentColor" strokeOpacity=".1" />
+      <path d="M5 170.5h42l42-34 43 13 43-48 44 31 43-60 43 18 43-33 43 46 43-22 43 19 43-39 44 17 43-27" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5 170.5h42l42-34 43 13 43-48 44 31 43-60 43 18 43-33 43 46 43-22 43 19 43-39 44 17 43-27v108H5z" fill="url(#ledgerFill)" />
+      <circle cx="304" cy="82.5" r="5.5" fill="currentColor" />
+      <circle cx="304" cy="82.5" r="11.5" stroke="currentColor" strokeOpacity=".32" />
+      <defs>
+        <linearGradient id="ledgerFill" x1="310" y1="33" x2="310" y2="242" gradientUnits="userSpaceOnUse">
+          <stop stopColor="currentColor" stopOpacity=".2" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
 function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
   const [showForgot, setShowForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
+  const [theme, setTheme] = useState<"noite" | "vidro">("noite");
+  const [themeReady, setThemeReady] = useState(false);
 
-  // Usuários já logados vão direto para o Painel.
+  useEffect(() => {
+    const initialTheme = window.localStorage.getItem("scl-audit-theme") === "vidro" ? "vidro" : "noite";
+    setTheme(initialTheme);
+    setThemeReady(true);
+    document.documentElement.dataset["mode"] = initialTheme;
+    document.documentElement.classList.toggle("dark", initialTheme === "noite");
+  }, []);
+
+  useEffect(() => {
+    if (!themeReady) return;
+    document.documentElement.dataset["mode"] = theme;
+    document.documentElement.classList.toggle("dark", theme === "noite");
+    window.localStorage.setItem("scl-audit-theme", theme);
+  }, [theme, themeReady]);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) navigate({ to: "/", replace: true });
@@ -48,10 +88,7 @@ function Login() {
     event.preventDefault();
     setError(null);
     setLoading(true);
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (signInError) {
       setError("E-mail ou senha incorretos.");
@@ -69,57 +106,91 @@ function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="hidden flex-col justify-between bg-sidebar p-12 text-sidebar-foreground lg:flex">
-        <span className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
-          <span className="grid h-[26px] w-[26px] place-items-center rounded-[7px] bg-sidebar-primary text-sidebar-primary-foreground"><ScanSearch aria-hidden className="h-4 w-4" /></span>
-          SCL Audit
-        </span>
-        <div className="max-w-md space-y-3">
-          <h2 className="text-3xl font-semibold leading-tight tracking-tight">Cada atendimento conferido contra o que a Stone pagou.</h2>
-          <p className="text-sidebar-foreground/70">Workinfinity e apuração lado a lado, nas 8 franquias, com os valores que ficaram para trás e a lista do que contestar.</p>
+    <main className="login-experience">
+      <section className="login-visual" aria-label="Sobre o SCL Audit">
+        <header className="login-brand">
+          <span className="login-brand-mark"><ScanSearch aria-hidden="true" /></span>
+          <span className="login-brand-name">SCL<span>Audit</span></span>
+          <span className="login-brand-divider" aria-hidden="true" />
+          <span className="login-brand-caption">CONFERÊNCIA STONE</span>
+        </header>
+
+        <div className="login-visual-copy">
+          <p className="login-eyebrow"><span className="login-live-dot" /> CONTROLE MENSAL · 08 FRANQUIAS</p>
+          <h2>Veja o que<br /><span>não bate.</span></h2>
+          <p className="login-visual-description">
+            Compare os arquivos do mês, encontre diferenças e acompanhe o que precisa de atenção.
+          </p>
         </div>
-        <p className="text-xs text-sidebar-foreground/60">Acesso restrito aos sócios.</p>
-      </aside>
-      <main className="flex min-h-screen items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          <span className="mb-8 flex items-center gap-2.5 text-[15px] font-semibold tracking-tight lg:hidden">
-            <span className="grid h-[26px] w-[26px] place-items-center rounded-[7px] bg-primary text-primary-foreground"><ScanSearch aria-hidden className="h-4 w-4" /></span>
-            SCL Audit
-          </span>
-          <h1 className="text-2xl font-semibold tracking-tight">{showForgot ? "Recuperar senha" : "Entrar"}</h1>
-          <p className="mb-6 mt-1 text-sm text-muted-foreground">{showForgot ? "Informe seu e-mail para receber o link de redefinição." : "Use o e-mail e a senha cadastrados pelos sócios."}</p>
+
+        <div className="login-art-wrap"><LedgerArtwork /></div>
+        <footer className="login-visual-footer">
+          <span>STONE <i>×</i> WORKINFINITY</span>
+          <span>CONCILIAÇÃO EM UM SÓ LUGAR</span>
+        </footer>
+        <span className="login-index-mark" aria-hidden="true">SCL / 01</span>
+      </section>
+
+      <section className="login-access" aria-label="Acesso à conta">
+        <button
+          type="button"
+          onClick={() => setTheme((current) => current === "noite" ? "vidro" : "noite")}
+          aria-label={themeReady && theme === "vidro" ? "Ativar tema escuro" : "Ativar tema claro"}
+          aria-pressed={themeReady && theme === "vidro"}
+          title={themeReady && theme === "vidro" ? "Tema escuro" : "Tema claro"}
+          className="login-theme-toggle"
+        >
+          {themeReady && theme === "vidro" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
+        </button>
+
+        <div className="login-form-shell">
+          <div className="login-form-kicker"><span><LockKeyhole aria-hidden="true" /></span> ÁREA RESTRITA</div>
+          <h1>{showForgot ? "Recuperar acesso." : "Seu painel começa aqui."}</h1>
+          <p className="login-form-description">
+            {showForgot
+              ? "Informe o e-mail vinculado à sua conta para receber as instruções."
+              : "Entre com seu acesso de sócio-gestor para abrir a auditoria mensal."}
+          </p>
+
           {showForgot ? (
             forgotSent ? (
-              <p role="status" className="rounded-lg border border-success/25 bg-success-soft px-4 py-3 text-sm text-success">Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha. Verifique sua caixa de entrada.</p>
+              <p role="status" className="login-success-message">
+                Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha. Verifique sua caixa de entrada.
+              </p>
             ) : (
-              <form onSubmit={handleForgot} className="space-y-4">
-                <div className="space-y-2">
+              <form onSubmit={handleForgot} className="login-form">
+                <div className="login-field">
                   <Label htmlFor="forgot-email">E-mail</Label>
-                  <Input id="forgot-email" type="email" required autoComplete="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} placeholder="seu@email.com" />
+                  <Input id="forgot-email" className="login-input" type="email" required autoComplete="email" value={forgotEmail} onChange={(event) => setForgotEmail(event.target.value)} placeholder="nome@empresa.com" />
                 </div>
-                <Button type="submit" className="w-full">Enviar link de recuperação</Button>
+                <Button type="submit" className="login-submit">Enviar instruções <ArrowRight aria-hidden="true" /></Button>
               </form>
             )
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
+            <form onSubmit={handleSubmit} className="login-form">
+              <div className="login-field">
                 <Label htmlFor="email">E-mail</Label>
-                <Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" />
+                <Input id="email" className="login-input" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nome@empresa.com" />
               </div>
-              <div className="space-y-2">
+              <div className="login-field">
                 <Label htmlFor="password">Senha</Label>
-                <Input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input id="password" className="login-input" type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
               </div>
-              {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-              <Button type="submit" className="w-full" disabled={loading}>{loading ? "Entrando…" : "Entrar"}</Button>
+              {error ? <p role="alert" className="login-error-message">{error}</p> : null}
+              <Button type="submit" className="login-submit" disabled={loading}>
+                {loading ? "Entrando…" : "Entrar no painel"}<ArrowRight aria-hidden="true" />
+              </Button>
             </form>
           )}
-          <button type="button" className="mt-5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" onClick={() => setShowForgot((v) => !v)}>
-            {showForgot ? "Voltar ao login" : "Esqueci minha senha"}
+
+          <button type="button" className="login-forgot-link" onClick={() => { setShowForgot((value) => !value); setForgotSent(false); }}>
+            {showForgot ? "Voltar para entrar" : "Esqueci minha senha"}
           </button>
+
+          <div className="login-security-note"><ShieldCheck aria-hidden="true" /><span>Acesso protegido e exclusivo aos sócios-gestores.</span></div>
         </div>
-      </main>
-    </div>
+        <footer className="login-access-footer"><span>© SCL AUDIT</span><span>APURAÇÃO CLARA. DECISÕES SEGURAS.</span></footer>
+      </section>
+    </main>
   );
 }

@@ -386,3 +386,34 @@ insert into storage.buckets (id, name, public) values
   ('source-files', 'source-files', false),
   ('contestation-exports', 'contestation-exports', false)
 on conflict (id) do update set public = false;
+
+drop policy if exists "scl_private_files_read" on storage.objects;
+create policy "scl_private_files_read" on storage.objects for select to authenticated
+  using (bucket_id in ('source-files', 'contestation-exports') and auth.uid() is not null
+    and not (bucket_id = 'source-files' and name like 'user-avatars/%'));
+drop policy if exists "scl_private_files_upload" on storage.objects;
+create policy "scl_private_files_upload" on storage.objects for insert to authenticated
+  with check (bucket_id in ('source-files', 'contestation-exports') and auth.uid() is not null
+    and not (bucket_id = 'source-files' and name like 'user-avatars/%'));
+drop policy if exists "scl_private_files_update" on storage.objects;
+create policy "scl_private_files_update" on storage.objects for update to authenticated
+  using (bucket_id in ('source-files', 'contestation-exports') and auth.uid() is not null
+    and not (bucket_id = 'source-files' and name like 'user-avatars/%'))
+  with check (bucket_id in ('source-files', 'contestation-exports') and auth.uid() is not null
+    and not (bucket_id = 'source-files' and name like 'user-avatars/%'));
+drop policy if exists "scl_private_files_delete" on storage.objects;
+create policy "scl_private_files_delete" on storage.objects for delete to authenticated
+  using (bucket_id in ('source-files', 'contestation-exports') and auth.uid() is not null
+    and not (bucket_id = 'source-files' and name like 'user-avatars/%'));
+
+-- User avatars use a private path inside source-files. A user can read/upload/replace only their own avatar object.
+drop policy if exists user_avatar_select_own on storage.objects;
+create policy user_avatar_select_own on storage.objects for select to authenticated
+  using (bucket_id = 'source-files' and name = ('user-avatars/' || auth.uid()::text || '/avatar'));
+drop policy if exists user_avatar_insert_own on storage.objects;
+create policy user_avatar_insert_own on storage.objects for insert to authenticated
+  with check (bucket_id = 'source-files' and name = ('user-avatars/' || auth.uid()::text || '/avatar'));
+drop policy if exists user_avatar_update_own on storage.objects;
+create policy user_avatar_update_own on storage.objects for update to authenticated
+  using (bucket_id = 'source-files' and name = ('user-avatars/' || auth.uid()::text || '/avatar'))
+  with check (bucket_id = 'source-files' and name = ('user-avatars/' || auth.uid()::text || '/avatar'));

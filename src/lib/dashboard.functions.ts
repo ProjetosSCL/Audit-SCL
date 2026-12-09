@@ -14,7 +14,7 @@ export const getDashboard = createServerFn({ method: "GET" })
     const [franchisesRes, periodsRes] = await Promise.all([
       supabase
         .from("franchises")
-        .select("id, code, display_name")
+        .select("id, code, display_name, photo_url" as never)
         .eq("is_active", true)
         .order("display_name", { ascending: true }),
       supabase
@@ -27,5 +27,12 @@ export const getDashboard = createServerFn({ method: "GET" })
     if (franchisesRes.error) throw new Error(franchisesRes.error.message);
     if (periodsRes.error) throw new Error(periodsRes.error.message);
 
-    return { franchises: franchisesRes.data ?? [], periods: periodsRes.data ?? [] };
+    const franchises = (franchisesRes.data ?? []) as unknown as Array<{
+      id: string;
+      code: string;
+      display_name: string;
+      photo_url: string | null;
+    }>;
+
+    return { franchises, periods: periodsRes.data ?? [] };
   });

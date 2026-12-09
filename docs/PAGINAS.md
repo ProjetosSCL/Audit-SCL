@@ -4,6 +4,8 @@
 >
 > **Papel único de usuário:** os 4 **sócios-gestores** têm **visão completa idêntica das 8 franquias** e acesso a todas as ações. Não existe perfil restrito por franquia nem "administrador mestre" separado. Portanto, em todas as páginas abaixo, as permissões são as mesmas para os 4 sócios — não há diferença de tela por papel. Usuários não autenticados são redirecionados para `/login`.
 
+> **Shell autenticado:** o cabeçalho identifica a conta como "Administrador" e permite que cada usuário adicione ou troque a própria foto. Avatares ficam no bucket privado `source-files`, sob o caminho `user-avatars/{auth.uid()}/avatar`; a leitura da foto usa URL assinada.
+
 ---
 
 ### `/login`
@@ -30,7 +32,7 @@
 - **Seções da tela:**
   - **Barra superior:** seletor de mês de referência (dropdown/date picker por mês) e botão de destaque **"Importar mês"** (leva a `/importar`).
   - **Faixa de totais consolidados** das 8 franquias para o mês (soma de valor base, valor pago, diferença total, total de achados abertos, valor em risco total).
-  - **Grade de cards por franquia (8):** cada card mostra nome da franquia, status do período (`pending/processing/processed/error`), valor base, valor pago, diferença, nº de achados abertos e valor em risco; indicador visual quando há diferença de validação do total (Stone+Ton+Bobina) ou linhas realinhadas. Clique no card abre `/franquia/:franchiseId/:month`.
+  - **Lista de franquias (8):** alternância entre grade de cards e tabela; busca por nome/código e filtros por situação (todas, processadas, pendentes, com valor em risco ou com erro). Os cards mostram situação, valor base/pago, retido, valor em risco e achados abertos; sinalizam diferença no consolidado ou linhas realinhadas. Na tabela, os totais acompanham o conjunto filtrado. Clique na franquia para abrir `/franquia/:franchiseId/:month`.
   - **Atalho opcional de IA:** botão "Detectar anomalias" (aciona `ai-detect-anomalies`) para o mês/consolidado.
 - **Estados:**
   - **Vazio:** quando o mês selecionado ainda não tem nenhuma franquia importada — mensagem "Nenhuma apuração importada para este mês" com CTA "Importar mês". Franquias sem arquivo aparecem como cards "não importado".
@@ -127,3 +129,14 @@
   - **Carregando:** skeletons por seção e spinners nos botões de salvar/recalcular.
   - **Erro:** mensagem por seção em caso de falha ao salvar alias, override de preço ou toggle de regra; mantém os valores anteriores até confirmação.
 - **Permissões:** Todos os 4 sócios podem editar aliases, preços e ligar/desligar regras. Sem diferença por papel.
+
+---
+
+### `/ajuda` (FAQ e glossário)
+
+- **Rota:** `/ajuda`
+- **Propósito:** Explicar em linguagem simples os indicadores e termos da auditoria para os sócios-gestores.
+- **Seções da tela:** busca única para perguntas e termos; perguntas frequentes sobre retenção, divergências, validação, contestação, receita não realizada e processamento; glossário de valores, status e conceitos de conferência.
+- **Dados:** conteúdo editorial estático, alinhado às fórmulas e regras existentes no código. Não consulta nem grava dados de franquias, achados ou usuários.
+- **Estados:** resultados filtrados pela busca; mensagens vazias quando nenhum termo/pergunta corresponde.
+- **Permissões:** Todos os 4 sócios autenticados.

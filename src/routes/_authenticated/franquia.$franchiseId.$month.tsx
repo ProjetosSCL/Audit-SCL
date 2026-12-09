@@ -58,12 +58,12 @@ function FindingsTable({ rows, onReview, busy }: { rows: Finding[]; onReview: (v
                 <TableCell className="text-right tabular-nums">{brl(f.diferenca)}</TableCell>
                 <TableCell>
                   <Select value={f.review_status} disabled={busy} onValueChange={(v) => onReview({ id: f.id, review_status: v as ReviewStatus })}>
-                    <SelectTrigger className="h-8 w-[120px]"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-8 w-[120px] bg-card"><SelectValue /></SelectTrigger>
                     <SelectContent>{Object.entries(REVIEW_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
                   </Select>
                 </TableCell>
                 <TableCell>
-                  <Input className="h-8" defaultValue={f.observation ?? ""} placeholder="Observação" maxLength={2000}
+                  <Input className="h-8 bg-card" defaultValue={f.observation ?? ""} placeholder="Observação" maxLength={2000}
                     onBlur={(e) => { if ((e.target.value ?? "") !== (f.observation ?? "")) onReview({ id: f.id, review_status: f.review_status as ReviewStatus, observation: e.target.value }); }} />
                 </TableCell>
               </TableRow>
@@ -194,12 +194,12 @@ function FranquiaDetalhe() {
 
         <TabsContent value="achados" className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <Input placeholder="Buscar por OS, técnico, serviço…" value={text} onChange={(e) => setText(e.target.value)} />
-            <Select value={ruleFilter} onValueChange={setRuleFilter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+            <Input className="bg-card" placeholder="Buscar por OS, técnico, serviço…" value={text} onChange={(e) => setText(e.target.value)} />
+            <Select value={ruleFilter} onValueChange={setRuleFilter}><SelectTrigger className="bg-card"><SelectValue /></SelectTrigger><SelectContent>
               <SelectItem value="all">Todas as regras</SelectItem>{data.rules.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.id}. {r.name}</SelectItem>)}</SelectContent></Select>
-            <Select value={sevFilter} onValueChange={setSevFilter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+            <Select value={sevFilter} onValueChange={setSevFilter}><SelectTrigger className="bg-card"><SelectValue /></SelectTrigger><SelectContent>
               <SelectItem value="actionable">Alta, média e baixa</SelectItem><SelectItem value="high">Só alta</SelectItem><SelectItem value="medium">Só média</SelectItem><SelectItem value="low">Só baixa</SelectItem><SelectItem value="info">Informativos</SelectItem><SelectItem value="all">Todas</SelectItem></SelectContent></Select>
-            <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+            <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="bg-card"><SelectValue /></SelectTrigger><SelectContent>
               <SelectItem value="all">Toda revisão</SelectItem>{Object.entries(REVIEW_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
           </div>
           <p className="text-xs text-muted-foreground">Em aberto: alta {brl(sumBy("high"))} · média {brl(sumBy("medium"))} · baixa {brl(sumBy("low"))}. “Baixa” segue a regra da Stone e só vale contestar se o contrato disser outra coisa.</p>

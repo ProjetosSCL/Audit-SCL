@@ -39,4 +39,10 @@
 | `get_trend_series(p_franchise_id uuid, p_consolidated bool)` (RPC) | `audit_periods`, `audit_findings`, `franchises` | `/tendencia` | Séries mensais (% valor base retido, valor em risco, qtd OS, retenção por regra) + flag de variação atípica. |
 | `get_unmatched_os(p_audit_period_id uuid)` (RPC) | `workinfinity_records`, `stone_os_records`, `audit_periods` | `/franquia/:franchiseId/:month` (aba OS sem correspondência) | OS sem correspondência nas duas direções (regras 1 e 2). |
 
-> **Verificação de órfãos:** todas as 12 tabelas da ESTRUTURA aparecem na Tabela 1; todas as 9 Edge Functions e 5 RPCs aparecem na Tabela 2. A única tabela sem página dedicada é `ai_usage_log` (consulta ad-hoc de custo, por design). Todas as páginas de `docs/ESTRUTURA.md` (`/login`, `/`, `/importar`, `/franquia/:franchiseId/:month`, `/tendencia`, `/contestacao`, `/configuracoes`) estão cobertas — exceto `/login`, que usa apenas Supabase Auth e não toca tabelas de negócio.
+> **Verificação de órfãos:** todas as 12 tabelas da ESTRUTURA aparecem na Tabela 1; todas as 9 Edge Functions e 5 RPCs aparecem na Tabela 2. A única tabela sem página dedicada é `ai_usage_log` (consulta ad-hoc de custo, por design). Todas as páginas de `docs/ESTRUTURA.md` (`/login`, `/`, `/importar`, `/franquia/:franchiseId/:month`, `/tendencia`, `/contestacao`, `/configuracoes`) estão cobertas — exceto `/login`, que usa apenas Supabase Auth e não toca tabelas de negócio. `/ajuda` é uma página informativa adicional, sem acesso ao banco.
+
+## 3. Storage sem tabela de negócio
+
+| Bucket | Uso | Acesso |
+|---|---|---|
+| `source-files/user-avatars/{auth.uid()}/avatar` | Foto de perfil associada a `auth.users.raw_user_meta_data.avatar_path` | Usa bucket privado `source-files`; migração `20261209000000_user_avatar_storage_policies.sql` limita SELECT/INSERT/UPDATE ao caminho da própria conta. |
